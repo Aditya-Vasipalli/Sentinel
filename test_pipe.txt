@@ -1,0 +1,204 @@
+
+============================================================
+TEST 1: Data Models
+============================================================
+  [PASS] IRPhase has 6 phases
+  [PASS] IRPhase.PREPARATION exists
+  [PASS] IRPhase.CONTAINMENT exists
+  [PASS] IRPhase.POST_INCIDENT exists
+  [PASS] PlaybookStep has phase
+  [PASS] PlaybookStep serialization
+  [PASS] Playbook steps_by_phase groups correctly
+  [PASS] Containment has 2 steps
+  [PASS] Playbook has mitre_ids
+  [PASS] Playbook has severity
+
+============================================================
+TEST 2: Sample Data Generation
+============================================================
+  [PASS] Brute force generates events
+  [PASS] Data exfil generates events
+  [PASS] Impossible travel generates events
+  [PASS] Priv esc generates events
+  [PASS] Normal activity generates events
+
+============================================================
+TEST 3: UEBA Feature Extraction
+============================================================
+  [PASS] UEBA extracts features
+  [PASS] Has login_frequency_ratio
+  [PASS] Has failed_login_ratio
+  [PASS] Has time_deviation
+  [PASS] Has new_source
+  [PASS] Has action_rarity
+  [PASS] Has access_velocity_ratio
+  Features: {'login_frequency_ratio': 0.0, 'failed_login_ratio': np.float64(0.0), 'time_deviation': 1.0, 'new_source': 1.0, 'action_rarity': np.float64(0.7857142857142857), 'access_velocity_ratio': 0.0}
+
+============================================================
+TEST 4: Anomaly Detection
+============================================================
+  [PASS] Anomaly score is float
+  [PASS] Anomaly score in [0,1]
+  [PASS] Anomaly labels is list
+  Anomaly score: 0.542, labels: ['unusual time of activity', 'new source IP']
+
+============================================================
+TEST 5: Rule Engine
+============================================================
+  [PASS] Brute force rule triggers
+  [PASS] Data exfil rule triggers
+  BF rules: ['Brute Force - Multiple Failed Logins']
+  Exfil rules: ['Data Exfiltration Indicators']
+
+============================================================
+TEST 6: Correlation Engine
+============================================================
+  [PASS] Correlates events
+  [PASS] Has summary
+  Correlated events: 15
+  Chain match: {'chain_name': 'credential_theft_to_lateral_movement', 'description': 'Failed logins followed by success then lateral movement', 'mitre_chain': 'T1110 ΓåÆ T1078 ΓåÆ T1021', 'stages_matched': ['initial_access', 'credential_obtained'], 'match_score': 0.6666666666666666, 'total_stages': 3}
+  Summary: Found 15 related events. Actions: login_failed: 15. Matches attack chain: Failed logins followed by ...
+
+============================================================
+TEST 7: Analysis Agent (Full Analysis)
+============================================================
+  [PASS] Analysis returns AnalysisResult
+  [PASS] Has anomaly_score
+  [PASS] Has severity
+  [PASS] Has confidence
+  [PASS] Has novelty
+  [PASS] Has evidence_summary
+  [PASS] Has UEBA features
+  Anomaly: 0.542
+  Severity: high
+  Confidence: 0.600
+  Novelty: low
+  Rules matched: []
+  Correlated events: 15
+  Evidence: Event: login_success by user 'john.smith' from 185.234.72.19 on DC-01. Anomaly score: 0.54 (unusual ...
+
+============================================================
+TEST 8: Governor (Deterministic Mode)
+============================================================
+  [PASS] Governor returns GovernorDecision
+  [PASS] Has automation_level
+  [PASS] Has automation_score
+  [PASS] Has reasoning
+  [PASS] Has confidence_assessment
+  [PASS] Has playbook_type
+  [PASS] Has recommended_actions
+  Automation: suggest (score: 0.702)
+  Priority: high
+  Playbook type: generic_high_severity_response
+  Needs human: False
+  Reasoning: Anomaly detection flagged this but no known rules matched. Automation score 0.70 is moderate. Sugges...
+  Actions: ['Investigate immediately ΓÇö high severity anomaly detected']
+
+============================================================
+TEST 9: Playbook Generator (NIST-Compliant)
+============================================================
+  [PASS] Playbook returns Playbook
+  [PASS] Playbook has title
+  [PASS] Playbook has steps
+  [PASS] All steps have IRPhase
+  [PASS] Has incident_id
+  [PASS] Has MITRE IDs
+  [PASS] Has severity
+  [PASS] Steps grouped by phase
+  [PASS] Has containment phase
+  Title: High Severity Incident Response Playbook
+  Type: generic_high_severity_response
+  MITRE: []
+  Severity: high
+  Total steps: 10
+  Phases covered: ['preparation', 'detection_and_analysis', 'containment', 'eradication', 'recovery', 'post_incident_activity']
+    [preparation] (2 steps):
+      1. Assess situation: identify affected assets, users, and scope of incident [AUTO]
+      2. Notify incident response team and relevant stakeholders
+    [detection_and_analysis] (1 steps):
+      3. Conduct thorough investigation: collect logs, correlate events, identify root cause
+    [containment] (2 steps):
+      4. Isolate affected systems to prevent spread [AUTO]
+      5. Preserve forensic evidence ΓÇö disk images, memory dumps, network captures [AUTO]
+    [eradication] (1 steps):
+      6. Remove threat actors, malware, and unauthorized access
+    [recovery] (2 steps):
+      7. Restore systems to known good state from verified backups
+      8. Verify system integrity and functionality before returning to production
+    [post_incident_activity] (2 steps):
+      9. Generate comprehensive incident report with timeline and IOCs
+      10. Conduct post-incident review and update security controls
+
+============================================================
+TEST 10: All Playbook Templates Validate
+============================================================
+  [PASS] Template 'brute_force_response' valid
+  [PASS] Template 'impossible_travel_response' valid
+  [PASS] Template 'data_exfiltration_response' valid
+  [PASS] Template 'privilege_escalation_response' valid
+  [PASS] Template 'suspicious_process_response' valid
+  [PASS] Template 'generic_high_severity_response' valid
+  [PASS] Template 'generic_investigation' valid
+  [PASS] Template 'off_hours_access_response' valid
+
+============================================================
+TEST 11: Full Pipeline ΓÇö All Attack Scenarios
+============================================================
+
+  --- Brute Force ---
+  [PASS] Brute Force: analysis succeeds
+    Severity: high, Confidence: 0.60, Anomaly: 0.54
+    Rules: []
+  [PASS] Brute Force: governor succeeds
+    Decision: suggest (score: 0.702)
+    Playbook: generic_high_severity_response
+  [PASS] Brute Force: playbook generated
+  [PASS] Brute Force: has NIST phases
+    Playbook: High Severity Incident Response Playbook (10 steps, phases: ['preparation', 'detection_and_analysis', 'containment', 'eradication', 'recovery', 'post_incident_activity'])
+
+  --- Data Exfiltration ---
+  [PASS] Data Exfiltration: analysis succeeds
+    Severity: high, Confidence: 0.58, Anomaly: 0.75
+    Rules: ['Data Exfiltration Indicators']
+  [PASS] Data Exfiltration: governor succeeds
+    Decision: suggest (score: 0.746)
+    Playbook: data_exfiltration_response
+  [PASS] Data Exfiltration: playbook generated
+  [PASS] Data Exfiltration: has NIST phases
+    Playbook: Data Exfiltration Response Playbook (15 steps, phases: ['preparation', 'detection_and_analysis', 'containment', 'eradication', 'recovery', 'post_incident_activity'])
+
+  --- Impossible Travel ---
+  [PASS] Impossible Travel: analysis succeeds
+    Severity: medium, Confidence: 0.47, Anomaly: 0.75
+    Rules: []
+  [PASS] Impossible Travel: governor succeeds
+    Decision: escalate (score: 0.353)
+    Playbook: generic_investigation
+  [PASS] Impossible Travel: playbook generated
+  [PASS] Impossible Travel: has NIST phases
+    Playbook: General Investigation Playbook (4 steps, phases: ['preparation', 'detection_and_analysis', 'post_incident_activity'])
+
+  --- Privilege Escalation ---
+  [PASS] Privilege Escalation: analysis succeeds
+    Severity: critical, Confidence: 0.69, Anomaly: 0.75
+    Rules: ['Privilege Escalation Attempt']
+  [PASS] Privilege Escalation: governor succeeds
+    Decision: suggest (score: 0.719)
+    Playbook: privilege_escalation_response
+  [PASS] Privilege Escalation: playbook generated
+  [PASS] Privilege Escalation: has NIST phases
+    Playbook: Privilege Escalation Response Playbook (11 steps, phases: ['preparation', 'detection_and_analysis', 'containment', 'eradication', 'recovery', 'post_incident_activity'])
+
+============================================================
+TEST 12: Determinism (consistent results)
+============================================================
+  [PASS] Severity deterministic
+  [PASS] Confidence deterministic
+  [PASS] Automation level deterministic
+  [PASS] Playbook type deterministic
+
+============================================================
+RESULTS: 80 passed, 0 failed out of 80 checks
+============================================================
+
+All tests PASSED! Pipeline is operational.

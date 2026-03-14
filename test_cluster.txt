@@ -1,0 +1,96 @@
+C:\Users\vasip\Code\Hack\tests\test_clustering.py:29: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  timestamp=datetime.utcnow(),
+C:\Users\vasip\Code\Hack\tests\test_clustering.py:210: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  entry.last_updated = datetime.utcnow() - timedelta(seconds=10)
+============================================================
+TEST 1: First event creates new incident
+============================================================
+  [PASS] First event is a new incident
+  [PASS] Event count is 1
+  [PASS] Incident ID is assigned
+  [PASS] One open cluster
+
+============================================================
+TEST 2: Same user + same rule merges into existing incident
+============================================================
+  [PASS] Second event merges (not new)
+  [PASS] Same incident ID
+  [PASS] Event count is 2
+  [PASS] Still one open cluster
+
+============================================================
+TEST 3: Third identical event merges too
+============================================================
+  [PASS] Third event merges
+  [PASS] Same incident ID
+  [PASS] Event count is 3
+
+============================================================
+TEST 4: Different user creates new cluster
+============================================================
+  [PASS] Different user = new incident
+  [PASS] Different incident ID
+  [PASS] Event count is 1
+  [PASS] Two open clusters
+
+============================================================
+TEST 5: Same user, different playbook type = new cluster
+============================================================
+  [PASS] Different playbook type = new incident
+  [PASS] Different incident ID from brute_force
+  [PASS] Three open clusters
+
+============================================================
+TEST 6: Severity upgrades on merge (never downgrades)
+============================================================
+  [PASS] Initial severity is medium
+  [PASS] Merged into existing
+  [PASS] Severity upgraded to critical
+  [PASS] Severity NOT downgraded
+
+============================================================
+TEST 7: Expired cluster creates new incident
+============================================================
+  [PASS] First event creates new
+  [PASS] After expiry, creates new incident
+  [PASS] Different incident ID after expiry
+
+============================================================
+TEST 8: Manual cluster close
+============================================================
+  [PASS] One open cluster
+  [PASS] Cluster closed successfully
+  [PASS] No open clusters
+  [PASS] After close, creates new incident
+  [PASS] New incident ID after close
+
+============================================================
+TEST 9: get_all_clusters snapshot
+============================================================
+  [PASS] Three clusters returned
+  [PASS] All have 1 event
+  [PASS] All have incident_id
+  [PASS] All have cluster_key
+
+============================================================
+TEST 10: IP-based clustering when user is None
+============================================================
+  [PASS] First IP event creates new
+  [PASS] Same IP merges
+  [PASS] Same incident ID for same IP
+  [PASS] Count is 2
+
+============================================================
+TEST 11: 50 identical events = 1 incident (no explosion)
+============================================================
+  [PASS] First of 50 is new
+  [PASS] Final event count is 50 (got 50)
+  [PASS] Only 1 open cluster for 50 events
+  [PASS] All 50 events share same incident ID
+  [PASS] Cluster has 50 event IDs
+
+============================================================
+RESULTS: 43 passed, 0 failed out of 43 checks
+============================================================
+
+All clustering tests PASSED!

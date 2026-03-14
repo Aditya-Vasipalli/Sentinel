@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta http-equiv="X-Frame-Options" content="DENY">
+  <meta name="referrer" content="no-referrer">
+  <title>SENTINEL — Cyber Incident Response</title>
+  <link rel="stylesheet" href="/static/css/sentinel.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡</text></svg>">
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- ═══ TOP BAR ═══ -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="logo-icon">S</div>
+      <div>
+        <h1>SENTINEL</h1>
+        <div class="subtitle">Autonomous Cyber Incident Response</div>
+      </div>
+    </div>
+    <div class="topbar-status">
+      <div class="status-indicator">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Connecting…</span>
+      </div>
+      <div class="status-indicator">
+        <span>🔒</span>
+        <span>Air-Gapped</span>
+      </div>
+      <div class="topbar-clock" id="clock"></div>
+    </div>
+  </header>
+
+  <!-- ═══ SIDEBAR ═══ -->
+  <nav class="sidebar">
+    <div class="sidebar-section">Operations</div>
+    <div class="nav-item active" data-page="dashboard">
+      <span class="nav-icon">📊</span> Dashboard
+    </div>
+    <div class="nav-item" data-page="summary">
+      <span class="nav-icon">🛡</span> SIEM Summary
+    </div>
+    <div class="nav-item" data-page="ingest">
+      <span class="nav-icon">📥</span> Log Ingestion
+    </div>
+    <div class="nav-item" data-page="incidents">
+      <span class="nav-icon">🚨</span> Incidents
+      <span class="nav-badge" id="incidentBadge" style="display:none">0</span>
+    </div>
+    <div class="nav-item" data-page="playbooks">
+      <span class="nav-icon">📋</span> Playbooks
+    </div>
+
+    <div class="sidebar-section">Intelligence</div>
+    <div class="nav-item" data-page="pipeline">
+      <span class="nav-icon">⚡</span> Pipeline Monitor
+    </div>
+    <div class="nav-item" data-page="mitre">
+      <span class="nav-icon">🎯</span> MITRE ATT&CK
+    </div>
+    <div class="nav-item" data-page="knowledge">
+      <span class="nav-icon">🧠</span> Knowledge Base
+    </div>
+
+    <div class="sidebar-section">Analytics</div>
+    <div class="nav-item" data-page="fatigue">
+      <span class="nav-icon">💤</span> Analyst Fatigue
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="threat-level-widget">
+        <div class="threat-level-label">Threat Level</div>
+        <div class="threat-level-value low" id="threatLevel">LOW</div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ═══ MAIN CONTENT ═══ -->
+  <main class="main-content">
+
+    <!-- ──────── DASHBOARD ──────── -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card blue">
+          <div class="stat-label">Total Events</div>
+          <div class="stat-value" id="statEvents">0</div>
+          <div class="sparkline" id="sparkEvents"></div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-label">Active Incidents</div>
+          <div class="stat-value" id="statIncidents">0</div>
+        </div>
+        <div class="stat-card yellow">
+          <div class="stat-label">Pending Review</div>
+          <div class="stat-value" id="statPending">0</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Auto-Resolved</div>
+          <div class="stat-value" id="statResolved">0</div>
+        </div>
+        <div class="stat-card purple">
+          <div class="stat-label">Avg Response Time</div>
+          <div class="stat-value" id="statMTTR">—</div>
+        </div>
+      </div>
+
+      <div class="grid-2-1">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Recent Incidents</span>
+            <button class="btn btn-sm" data-action="nav-incidents">View All</button>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Severity</th>
+                <th>Summary</th>
+                <th>Action</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="recentIncidentsBody">
+              <tr><td colspan="5" class="empty-state"><div class="empty-icon">📭</div><div class="empty-desc">No incidents yet. Ingest some logs to get started.</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Severity Distribution</span>
+            </div>
+            <div class="ring-chart" id="severityRing">
+              <svg width="120" height="120" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="#1a2235" stroke-width="12"/>
+                <circle cx="60" cy="60" r="50" fill="none" stroke="#10b981" stroke-width="12" stroke-dasharray="0 314" id="ringLow"/>
+                <circle cx="60" cy="60" r="50" fill="none" stroke="#f59e0b" stroke-width="12" stroke-dasharray="0 314" id="ringMedium"/>
+                <circle cx="60" cy="60" r="50" fill="none" stroke="#f97316" stroke-width="12" stroke-dasharray="0 314" id="ringHigh"/>
+                <circle cx="60" cy="60" r="50" fill="none" stroke="#ef4444" stroke-width="12" stroke-dasharray="0 314" id="ringCritical"/>
+              </svg>
+              <div class="ring-label">
+                <div class="ring-number" id="ringTotal">0</div>
+                <div class="ring-text">Total</div>
+              </div>
+            </div>
+            <div style="margin-top:16px">
+              <div class="info-row"><span class="info-key">🟢 Low</span><span class="info-value" id="countLow">0</span></div>
+              <div class="info-row"><span class="info-key">🟡 Medium</span><span class="info-value" id="countMedium">0</span></div>
+              <div class="info-row"><span class="info-key">🟠 High</span><span class="info-value" id="countHigh">0</span></div>
+              <div class="info-row"><span class="info-key">🔴 Critical</span><span class="info-value" id="countCritical">0</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Automation Breakdown</span>
+            </div>
+            <div class="info-row"><span class="info-key"><span class="badge badge-auto">AUTO</span></span><span class="info-value" id="countAuto">0</span></div>
+            <div class="info-row"><span class="info-key"><span class="badge badge-suggest">SUGGEST</span></span><span class="info-value" id="countSuggest">0</span></div>
+            <div class="info-row"><span class="info-key"><span class="badge badge-escalate">ESCALATE</span></span><span class="info-value" id="countEscalate">0</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Live Activity Timeline</span>
+        </div>
+        <div class="timeline" id="dashTimeline">
+          <div class="empty-state"><div class="empty-icon">📡</div><div class="empty-desc">Activity will appear here as logs are processed.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ──────── SIEM SUMMARY ──────── -->
+    <div class="page" id="page-summary">
+      <!-- Search Bar -->
+      <div class="card" style="padding:12px 20px;margin-bottom:16px;display:flex;align-items:center;gap:12px">
+        <span style="font-size:1rem">🔍</span>
+        <input type="text" class="form-input" id="summarySearch" placeholder="Search events..." style="margin-bottom:0;flex:1">
+        <span class="badge badge-info" style="cursor:pointer">Lucene</span>
+        <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
+          <span style="font-size:0.8rem;color:var(--text-muted)">Last 24 hours</span>
+          <button class="btn btn-sm" data-action="refresh-summary">🔄 Refresh</button>
+        </div>
+      </div>
+
+      <!-- Event Type Cards -->
+      <div class="summary-event-cards">
+        <div class="summary-event-card">
+          <div class="summary-event-label">Access events</div>
+          <div class="summary-event-value" id="summaryAccess">0</div>
+          <div class="summary-event-unit">Count</div>
+        </div>
+        <div class="summary-event-card">
+          <div class="summary-event-label">Threat events</div>
+          <div class="summary-event-value threat" id="summaryThreat">0</div>
+          <div class="summary-event-unit">Count</div>
+        </div>
+        <div class="summary-event-card">
+          <div class="summary-event-label">Audit events</div>
+          <div class="summary-event-value" id="summaryAudit">0</div>
+          <div class="summary-event-unit">Count</div>
+        </div>
+        <div class="summary-event-card">
+          <div class="summary-event-label">Endpoint events</div>
+          <div class="summary-event-value" id="summaryEndpoint">0</div>
+          <div class="summary-event-unit">Count</div>
+        </div>
+      </div>
+
+      <div class="summary-grid-main">
+        <!-- Left Column -->
+        <div class="summary-col-left">
+          <!-- Events Over Time Chart -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Events over time</span>
+              <div style="display:flex;align-items:center;gap:6px">
+                <span style="width:8px;height:8px;border-radius:50%;background:var(--accent-cyan);display:inline-block"></span>
+                <span style="font-size:0.75rem;color:var(--text-muted)">Count</span>
+              </div>
+            </div>
+            <div class="summary-chart-container">
+              <canvas id="eventsTimelineChart" height="180"></canvas>
+            </div>
+            <div class="summary-chart-axis">
+              <span>-24h</span><span>-18h</span><span>-12h</span><span>-6h</span><span>Now</span>
+            </div>
+          </div>
+
+          <!-- Summary of Events Table -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Summary of events</span>
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Rule</th>
+                  <th>Severity</th>
+                  <th>Events</th>
+                </tr>
+              </thead>
+              <tbody id="summaryEventsBody">
+                <tr><td colspan="3" class="empty-state" style="padding:30px"><div class="empty-icon" style="font-size:1.5rem">📭</div><div class="empty-desc">No events yet. Ingest some logs to see summary.</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right Column -->
+        <div class="summary-col-right">
+          <!-- Attacker Origin -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Attacker origin</span>
+            </div>
+            <div class="summary-map-container" id="attackerMap">
+              <canvas id="attackerMapCanvas"></canvas>
+              <div class="summary-map-legend">
+                <span style="font-size:0.65rem;color:var(--text-muted)">Count</span>
+                <div style="display:flex;align-items:center;gap:4px;font-size:0.6rem;color:var(--text-muted)">
+                  <span class="legend-dot" style="background:var(--accent-green)"></span> 1–37
+                  <span class="legend-dot" style="background:var(--accent-yellow)"></span> 37–73
+                  <span class="legend-dot" style="background:var(--accent-orange)"></span> 73–109
+                  <span class="legend-dot" style="background:var(--accent-red)"></span> 109–145
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Log Types Volume Breakdown -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Log types volume breakdown</span>
+            </div>
+            <div class="summary-donut-container">
+              <canvas id="logTypesChart" width="200" height="200"></canvas>
+            </div>
+            <div class="summary-log-legend" id="logTypesLegend"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ──────── LOG INGESTION ──────── -->
+    <div class="page" id="page-ingest">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Log Ingestion</span>
+          <span class="card-subtitle">Supports JSON, CSV, CEF, LEEF, XML, Syslog, W3C, CLF, Key-Value, Free Text</span>
+        </div>
+
+        <div class="tab-group">
+          <div class="tab-item active" data-tab="paste">Paste / Type</div>
+          <div class="tab-item" data-tab="upload">File Upload</div>
+          <div class="tab-item" data-tab="bulk">Bulk JSON</div>
+        </div>
+
+        <!-- Tab: Paste -->
+        <div class="tab-content active" id="tab-paste">
+          <div class="form-group">
+            <label class="form-label">Log Source</label>
+            <select class="form-select" id="ingestSource">
+              <option value="siem">SIEM</option>
+              <option value="edr">EDR</option>
+              <option value="firewall">Firewall</option>
+              <option value="auth">Authentication</option>
+              <option value="proxy">Proxy</option>
+              <option value="dns">DNS</option>
+              <option value="custom" selected>Custom / Auto-Detect</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Raw Log Data</label>
+            <textarea class="form-textarea" id="ingestRaw" placeholder='Paste any log here — JSON, CSV, syslog, CEF, free-text…&#10;&#10;Examples:&#10;{"user":"admin","action":"login_failed","src_ip":"10.0.0.5"}&#10;&#10;Jan 15 14:23:01 server01 sshd[1234]: Failed password for root from 192.168.1.100&#10;&#10;CEF:0|SecurityVendor|Product|1.0|100|Login Failed|7|src=10.0.0.1 dst=10.0.0.2'></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-checkbox">
+              <input type="checkbox" id="useLLMParser">
+              Enable LLM-assisted parsing (slower, better for unknown formats)
+            </label>
+          </div>
+          <button class="btn btn-primary" id="btnIngest" data-action="ingest-log">
+            ⚡ Analyze & Ingest
+          </button>
+        </div>
+
+        <!-- Tab: Upload -->
+        <div class="tab-content" id="tab-upload" style="display:none">
+          <div class="drop-zone" id="dropZone">
+            <div class="drop-icon">📁</div>
+            <div class="drop-text">Drag & drop log files here, or click to browse</div>
+            <div class="drop-hint">Supports .json, .csv, .log, .txt, .xml, .evtx — Max 10 MB</div>
+            <input type="file" id="fileInput" accept=".json,.csv,.log,.txt,.xml,.evtx" multiple>
+          </div>
+          <div id="fileList" style="margin-top:12px"></div>
+          <div class="form-group" style="margin-top:12px">
+            <label class="form-label">Log Source</label>
+            <select class="form-select" id="uploadSource">
+              <option value="custom" selected>Auto-Detect</option>
+              <option value="siem">SIEM</option>
+              <option value="edr">EDR</option>
+              <option value="firewall">Firewall</option>
+              <option value="auth">Authentication</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" id="btnUpload" data-action="upload-files">
+            📤 Upload & Analyze
+          </button>
+        </div>
+
+        <!-- Tab: Bulk JSON -->
+        <div class="tab-content" id="tab-bulk" style="display:none">
+          <div class="form-group">
+            <label class="form-label">Paste any logs (JSON array, single JSON, raw text, NDJSON, CSV…)</label>
+            <textarea class="form-textarea" id="bulkJson" placeholder='Paste anything:&#10;&#10;JSON array:  [{"user":"admin","action":"login_failed"}, ...]&#10;Single JSON: {"user":"admin","action":"login_failed"}&#10;Raw lines:   Feb 19 10:23:01 sshd[1234]: Failed password for root&#10;NDJSON:      {"event":"login"}&#10;             {"event":"logout"}'></textarea>
+          </div>
+          <button class="btn btn-primary" data-action="bulk-ingest">
+            🚀 Bulk Ingest
+          </button>
+        </div>
+      </div>
+
+      <!-- Ingestion Results -->
+      <div class="card" id="ingestResultCard" style="display:none">
+        <div class="card-header">
+          <span class="card-title">Analysis Result</span>
+          <span class="card-subtitle" id="ingestResultTime"></span>
+        </div>
+        <div id="ingestResultBody"></div>
+      </div>
+    </div>
+
+    <!-- ──────── INCIDENTS ──────── -->
+    <div class="page" id="page-incidents">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Incidents</span>
+          <div style="display:flex;gap:8px">
+            <select class="form-select" id="incidentFilter" style="width:160px" data-action="filter-incidents">
+              <option value="">All Statuses</option>
+              <option value="new">New</option>
+              <option value="investigating">Investigating</option>
+              <option value="contained">Contained</option>
+              <option value="resolved">Resolved</option>
+              <option value="false_positive">False Positive</option>
+            </select>
+            <button class="btn btn-sm" data-action="refresh-incidents">🔄 Refresh</button>
+          </div>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Created</th>
+              <th>Severity</th>
+              <th>Automation</th>
+              <th>Confidence</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="incidentsBody">
+            <tr><td colspan="7"><div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-desc">No incidents found</div></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ──────── PLAYBOOKS ──────── -->
+    <div class="page" id="page-playbooks">
+      <div class="card" id="playbookList">
+        <div class="card-header">
+          <span class="card-title">Generated Playbooks</span>
+          <span class="card-subtitle">NIST SP 800-61 Compliant</span>
+        </div>
+        <div id="playbookListBody">
+          <div class="empty-state"><div class="empty-icon">📋</div><div class="empty-desc">Playbooks appear here after incidents are analyzed.</div></div>
+        </div>
+      </div>
+      <div class="card" id="playbookDetail" style="display:none">
+        <div class="card-header">
+          <span class="card-title" id="playbookTitle">Playbook</span>
+          <div>
+            <button class="btn btn-sm" data-action="print-playbook">🖨 Export</button>
+            <button class="btn btn-sm" data-action="close-playbook">✕ Close</button>
+          </div>
+        </div>
+        <div id="playbookDetailBody"></div>
+      </div>
+    </div>
+
+    <!-- ──────── PIPELINE MONITOR ──────── -->
+    <div class="page" id="page-pipeline">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Processing Pipeline</span>
+          <span class="card-subtitle">Real-time dual-model architecture</span>
+        </div>
+        <div class="pipeline-flow" id="pipelineFlow">
+          <div class="pipeline-stage" id="stage-ingest">
+            <div class="stage-icon">📥</div>
+            <div class="stage-label">Ingestion</div>
+            <div class="stage-time">—</div>
+          </div>
+          <div class="pipeline-connector"></div>
+          <div class="pipeline-stage" id="stage-parse">
+            <div class="stage-icon">🔧</div>
+            <div class="stage-label">Parse & Normalize</div>
+            <div class="stage-time">—</div>
+          </div>
+          <div class="pipeline-connector"></div>
+          <div class="pipeline-stage" id="stage-fast">
+            <div class="stage-icon">⚡</div>
+            <div class="stage-label">Fast Analysis</div>
+            <div class="stage-time">&lt;1s</div>
+          </div>
+          <div class="pipeline-connector"></div>
+          <div class="pipeline-stage" id="stage-slow">
+            <div class="stage-icon">🧠</div>
+            <div class="stage-label">LLM Analysis</div>
+            <div class="stage-time">~15-30s</div>
+          </div>
+          <div class="pipeline-connector"></div>
+          <div class="pipeline-stage" id="stage-governor">
+            <div class="stage-icon">👑</div>
+            <div class="stage-label">Governor</div>
+            <div class="stage-time">—</div>
+          </div>
+          <div class="pipeline-connector"></div>
+          <div class="pipeline-stage" id="stage-playbook">
+            <div class="stage-icon">📋</div>
+            <div class="stage-label">Playbook Gen</div>
+            <div class="stage-time">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Fast Model (Rule-Based)</span>
+            <span class="badge badge-auto">Deterministic</span>
+          </div>
+          <div class="info-row"><span class="info-key">Engine</span><span class="info-value">PyOD + Sigma Rules</span></div>
+          <div class="info-row"><span class="info-key">Avg Latency</span><span class="info-value">&lt;1 second</span></div>
+          <div class="info-row"><span class="info-key">Components</span><span class="info-value">Anomaly + UEBA + Rules</span></div>
+          <div class="info-row"><span class="info-key">Status</span><span class="info-value" style="color:var(--accent-green)">● Active</span></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Slow Model (LLM)</span>
+            <span class="badge badge-info">AI-Powered</span>
+          </div>
+          <div class="info-row"><span class="info-key">Model</span><span class="info-value">Mistral 7B</span></div>
+          <div class="info-row"><span class="info-key">Avg Latency</span><span class="info-value">15–30 seconds</span></div>
+          <div class="info-row"><span class="info-key">Backend</span><span class="info-value">Ollama (Local)</span></div>
+          <div class="info-row"><span class="info-key">Status</span><span class="info-value" id="llmStatus" style="color:var(--accent-green)">● Checking…</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Governor — Monarch Arbiter</span>
+          <span class="card-subtitle">Dual-model scoring with disagreement detection</span>
+        </div>
+        <div class="grid-3" style="margin-top:12px">
+          <div>
+            <div class="form-label">Auto-Execute Threshold</div>
+            <div class="confidence-gauge">
+              <div class="confidence-bar"><div class="fill" style="width:80%;background:var(--accent-green)"></div></div>
+              <span class="confidence-label" style="color:var(--accent-green)">0.80</span>
+            </div>
+          </div>
+          <div>
+            <div class="form-label">Suggest Threshold</div>
+            <div class="confidence-gauge">
+              <div class="confidence-bar"><div class="fill" style="width:60%;background:var(--accent-yellow)"></div></div>
+              <span class="confidence-label" style="color:var(--accent-yellow)">0.60</span>
+            </div>
+          </div>
+          <div>
+            <div class="form-label">Escalation Zone</div>
+            <div class="confidence-gauge">
+              <div class="confidence-bar"><div class="fill" style="width:59%;background:var(--accent-red)"></div></div>
+              <span class="confidence-label" style="color:var(--accent-red)">&lt;0.60</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Supported Formats</span>
+        </div>
+        <div id="formatsGrid" class="mitre-grid"></div>
+      </div>
+    </div>
+
+    <!-- ──────── MITRE ATT&CK ──────── -->
+    <div class="page" id="page-mitre">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">MITRE ATT&CK Heatmap</span>
+          <span class="card-subtitle">Techniques detected across all incidents</span>
+        </div>
+        <div class="mitre-grid" id="mitreGrid"></div>
+      </div>
+    </div>
+
+    <!-- ──────── KNOWLEDGE BASE ──────── -->
+    <div class="page" id="page-knowledge">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Knowledge Base</span>
+          <span class="card-subtitle">Expert knowledge preserved from past incidents</span>
+        </div>
+        <div class="grid-2">
+          <div>
+            <div class="form-group">
+              <label class="form-label">Search Similar Incidents</label>
+              <div style="display:flex;gap:8px">
+                <input type="text" class="form-input" id="knowledgeQuery" placeholder="e.g. brute force login from external IP">
+                <button class="btn btn-primary btn-sm" data-action="search-knowledge">Search</button>
+              </div>
+            </div>
+            <div id="knowledgeResults"></div>
+          </div>
+          <div>
+            <div class="info-row"><span class="info-key">Total Entries</span><span class="info-value" id="knowledgeCount">—</span></div>
+            <div class="info-row"><span class="info-key">Vector Store</span><span class="info-value">ChromaDB (local)</span></div>
+            <div class="info-row"><span class="info-key">Embedding Model</span><span class="info-value">MiniLM-L6-v2</span></div>
+            <div style="margin-top:16px">
+              <div class="form-label">Knowledge Tags</div>
+              <div id="knowledgeTags"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ──────── ANALYST FATIGUE ──────── -->
+    <div class="page" id="page-fatigue">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Analyst Fatigue Index</span>
+          <span class="card-subtitle">Alert overload monitoring & noise reduction analytics</span>
+        </div>
+        <div class="grid-3">
+          <div class="stat-card green">
+            <div class="stat-label">Noise Filtered</div>
+            <div class="stat-value" id="fatigueNoise">0%</div>
+            <div class="stat-change down">↓ Reduced alert volume</div>
+          </div>
+          <div class="stat-card yellow">
+            <div class="stat-label">False Positive Rate</div>
+            <div class="stat-value" id="fatigueFP">0%</div>
+          </div>
+          <div class="stat-card blue">
+            <div class="stat-label">Fatigue Score</div>
+            <div class="stat-value" id="fatigueScore">0</div>
+          </div>
+        </div>
+
+        <div style="margin-top:20px">
+          <div class="form-label">Current Fatigue Level</div>
+          <div class="fatigue-meter">
+            <div class="fatigue-fill low" id="fatigueFill" style="width:15%"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:0.7rem;color:var(--text-muted)">
+            <span>Low</span><span>Medium</span><span>High</span><span>Critical</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">How SENTINEL Reduces Fatigue</span>
+        </div>
+        <div class="grid-2" style="margin-top:8px;gap:12px">
+          <div style="padding:12px;background:var(--bg-input);border-radius:var(--radius)">
+            <strong style="color:var(--accent-green)">✓ Automated Triage</strong>
+            <p style="font-size:0.8rem;color:var(--text-muted);margin-top:4px">Rule-based fast model handles known patterns instantly, freeing analysts for novel threats.</p>
+          </div>
+          <div style="padding:12px;background:var(--bg-input);border-radius:var(--radius)">
+            <strong style="color:var(--accent-green)">✓ Smart Prioritization</strong>
+            <p style="font-size:0.8rem;color:var(--text-muted);margin-top:4px">Governor scoring surfaces high-confidence critical alerts first, suppressing noise.</p>
+          </div>
+          <div style="padding:12px;background:var(--bg-input);border-radius:var(--radius)">
+            <strong style="color:var(--accent-green)">✓ Behavioral Baselines (UEBA)</strong>
+            <p style="font-size:0.8rem;color:var(--text-muted);margin-top:4px">Anomaly engine learns normal patterns to reduce false positives.</p>
+          </div>
+          <div style="padding:12px;background:var(--bg-input);border-radius:var(--radius)">
+            <strong style="color:var(--accent-green)">✓ Auto-Generated Playbooks</strong>
+            <p style="font-size:0.8rem;color:var(--text-muted);margin-top:4px">Consistent response procedures eliminate decision fatigue.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ═══ INCIDENT DETAIL MODAL ═══ -->
+<div class="modal-overlay" id="incidentModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Incident Details</h3>
+      <button class="modal-close" data-action="close-modal">&times;</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer" id="modalFooter"></div>
+  </div>
+</div>
+
+<!-- ═══ FEEDBACK MODAL ═══ -->
+<div class="modal-overlay" id="feedbackModal">
+  <div class="modal" style="max-width:500px">
+    <div class="modal-header">
+      <h3>Submit Feedback</h3>
+      <button class="modal-close" data-action="close-feedback">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="feedbackIncidentId">
+      <div class="form-group">
+        <label class="form-label">Analyst Feedback</label>
+        <textarea class="form-textarea" id="feedbackText" style="min-height:80px" placeholder="Describe your assessment…"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-checkbox">
+          <input type="checkbox" id="feedbackFP">
+          Mark as False Positive
+        </label>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Override Action (optional)</label>
+        <input type="text" class="form-input" id="feedbackOverride" placeholder="e.g. escalate, block_ip, disable_user">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" data-action="close-feedback">Cancel</button>
+      <button class="btn btn-primary" data-action="submit-feedback">Submit</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TOAST CONTAINER ═══ -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="/static/js/sentinel.js"></script>
+</body>
+</html>
